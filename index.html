@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>My Budget App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- PWA meta + manifest -->
+  <meta name="theme-color" content="#020617" />
+  <link rel="manifest" href="manifest.json" />
+
+  <style>
+    :root {
+      --bg: #031525;
+      --card: #0b2238;
+      --accent: #2dd4bf;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --danger: #fb7185;
+      --border: #1f2933;
+      --input-bg: #0f253b;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #0b2a45 0, #020617 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    /* Hidden Class */
+    .hidden { display: none; }
+
+    /* Lock Screen Style */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #020617 0, #000 60%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .lock-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.98), rgba(15, 23, 42, 0.94));
+      border-radius: 18px;
+      padding: 18px 16px 16px;
+      width: 100%;
+      max-width: 380px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.6);
+    }
+    .lock-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .lock-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .lock-error {
+      font-size: 11px; color: var(--danger);
+      margin-top: 6px; display: none;
+    }
+
+    /* Full App Styles */
+    .app { width: 100%; max-width: 480px; padding: 16px 12px 28px; }
+    .card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.92));
+      border-radius: 18px;
+      padding: 16px 14px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; padding-bottom: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .title { font-size: 20px; font-weight: 700; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pill {
+      padding: 4px 10px; border-radius: 999px;
+      background: radial-gradient(circle at top left, #22c55e, #0f172a);
+      font-size: 11px; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .pill span.dot { width: 7px; height: 7px; border-radius: 999px; background: #bbf7d0; }
+    .section-title {
+      font-size: 13px; font-weight: 600; margin-bottom: 4px;
+      display: flex; justify-content: space-between; align-items: center; color: #e5e7eb;
+    }
+    .section-sub { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; margin-bottom: 6px; }
+    .field { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    label { font-size: 11px; color: #d1d5db; }
+    input, select {
+      background: var(--input-bg); border-radius: 10px;
+      border: 1px solid var(--border); padding: 8px 9px;
+      color: var(--text); font-size: 13px; outline: none; width: 100%;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.3);
+    }
+    .output-card {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 12px;
+      background: #020617; border: 1px dashed rgba(148, 163, 184, 0.6); margin-top: 6px;
+    }
+    .output-label { font-size: 11px; color: var(--muted); }
+    .output-tag { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .output-value { font-size: 16px; font-weight: 700; }
+    .output-positive { color: #4ade80; }
+    .output-negative { color: var(--danger); }
+    button {
+      margin-top: 10px; width: 100%; border: none; border-radius: 999px;
+      padding: 9px 12px; font-size: 13px; font-weight: 600;
+      background: radial-gradient(circle at top left, #2dd4bf, #0f766e);
+      color: #022c22; box-shadow: 0 14px 25px rgba(15, 118, 110, 0.5);
+    }
+    .footer-note { font-size: 10px; text-align: center; color: var(--muted); margin-top: 8px; }
+    .detail-list { margin-top: 6px; border-radius: 12px; background: #020617;
+      border: 1px solid rgba(148, 163, 184, 0.35); padding: 6px 8px;
+      max-height: 260px; overflow-y: auto; }
+    .detail-row { display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 2px; border-bottom: 1px solid rgba(31, 41, 55, 0.8); }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-main { display: flex; flex-direction: column; }
+    .detail-name { font-size: 12px; }
+    .detail-tag { font-size: 10px; color: var(--muted); }
+    .detail-amount { font-size: 12px; min-width: 80px; text-align: right; }
+    .detail-percent { font-size: 11px; min-width: 60px; text-align: right; color: var(--muted); }
+    .summary-line { font-size: 11px; margin-top: 6px; color: var(--muted); }
+    .daily-list { margin-top: 6px; max-height: 140px; overflow-y: auto;
+      border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 4px 6px; background: #020617; }
+    .daily-row { display: flex; justify-content: space-between;
+      font-size: 11px; padding: 4px 2px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.8); }
+    .daily-row:last-child { border-bottom: none; }
+    .hint-box {
+      font-size: 11px; margin-top: 6px; padding: 6px 8px;
+      border-radius: 10px; background: rgba(248, 250, 252, 0.02);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🔐 LOCK SCREEN -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-title">My Budget App</div>
+      <div class="lock-sub">Enter your password to view your data.</div>
+
+      <div class="field">
+        <label>Password</label>
+        <input id="passwordInput" type="password" placeholder="Enter password" />
+      </div>
+
+      <button type="button" onclick="unlockApp()">Unlock</button>
+
+      <div id="lockError" class="lock-error">Wrong password. Try again.</div>
+      <div class="footer-note" style="margin-top:10px;">
+        Basic protection only. Don’t use a very sensitive password here.
+      </div>
+    </div>
+  </div>
+
+  <!-- 📌 ACTUAL APP (HIDDEN UNTIL UNLOCKED) -->
+  <div id="appContainer" class="app hidden">
+
+    <!-- HEADER -->
+    <div class="card">
+      <div class="header">
+        <div>
+          <div class="title">My Budget App</div>
+          <div class="subtitle">Track salary, EMI, rent & expenses</div>
+        </div>
+        <div class="pill"><span class="dot"></span>Live Budget</div>
+      </div>
+
+      <!-- INCOME -->
+      <div>
+        <div class="section-title"><span>Income (per month)</span></div>
+        <div class="section-sub">Edit these as your income changes.</div>
+        <div class="row">
+          <div class="field"><label>Salary</label><input id="salary" type="number" value="45000" /></div>
+          <div class="field"><label>Side Income</label><input id="sideIncome" type="number" value="12500" /></div>
+        </div>
+        <div class="output-card">
+          <div><div class="output-label">Total Income</div><div class="output-tag">Salary + side income</div></div>
+          <div class="output-value" id="totalIncome">₹57,500</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIXED -->
+    <div class="card">
+      <div class="section-title"><span>Fixed Commitments</span></div>
+      <div class="section-sub">Loan, rent & fixed investments.</div>
+      <div class="row">
+        <div class="field"><label>Loan EMI</label><input id="emi" type="number" value="19000" /></div>
+        <div class="field"><label>Rent</label><input id="rent" type="number" value="9000" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>SIP (MF)</label><input id="sip" type="number" value="12500" /></div>
+        <div class="field"><label>SSY</label><input id="ssy" type="number" value="5000" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Tata AIA</label><input id="tata" type="number" value="5000" /></div>
+        <div class="field"><label>Other Fixed</label><input id="otherFixed" type="number" value="0" /></div>
+      </div>
+      <div class="output-card">
+        <div><div class="output-label">Total Fixed Outflow</div><div class="output-tag">EMI + Rent + SIP + SSY + Tata AIA + Others</div></div>
+        <div class="output-value" id="fixedOutflow">₹50,500</div>
+      </div>
+    </div>
+
+    <!-- LIVING -->
+    <div class="card">
+      <div class="section-title"><span>Living Expenses</span></div>
+      <div class="section-sub">Day-to-day spending.</div>
+      <div class="row">
+        <div class="field"><label>Food & Groceries</label><input id="food" type="number" value="6000" /></div>
+        <div class="field"><label>Transport</label><input id="transport" type="number" value="2000" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Utilities (EB, Wifi, Gas)</label><input id="utilities" type="number" value="2000" /></div>
+        <div class="field"><label>Health / Medicine</label><input id="health" type="number" value="1000" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Personal / Shopping</label><input id="personal" type="number" value="1500" /></div>
+        <div class="field"><label>Other Variable</label><input id="otherVar" type="number" value="0" /></div>
+      </div>
+      <div class="output-card">
+        <div><div class="output-label">Living Expenses Total</div><div class="output-tag">All variable monthly spends</div></div>
+        <div class="output-value" id="livingTotal">₹12,500</div>
+      </div>
+    </div>
+
+    <!-- DAILY TRACKER -->
+    <div class="card">
+      <div class="section-title"><span>Daily Expense Tracker</span><span style="font-size:11px;color:var(--muted);" id="dailyMonthLabel"></span></div>
+      <div class="section-sub">Add each day's expense. App will total for this month.</div>
+
+      <div class="row">
+        <div class="field"><label>Date</label><input id="dailyDate" type="date" /></div>
+        <div class="field"><label>Category</label>
+          <select id="dailyCategory">
+            <option value="Food">Food</option><option value="Transport">Transport</option>
+            <option value="Utilities">Utilities</option><option value="Health">Health</option>
+            <option value="Personal">Personal</option><option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="row"><div class="field"><label>Amount (₹)</label><input id="dailyAmount" type="number" value="0" /></div></div>
+      <button type="button" onclick="addDailyExpense()">➕ Add Daily Expense</button>
+
+      <div class="output-card" style="margin-top:10px;">
+        <div><div class="output-label">This Month Daily Total</div><div class="output-tag">Sum of all daily entries for this month</div></div>
+        <div class="output-value" id="dailyTotal">₹0</div>
+      </div>
+
+      <div class="daily-list" id="dailyList"></div>
+      <div class="hint-box" id="cutHints">Add a few daily expenses and I’ll guide you where to cut.</div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="card">
+      <div class="section-title"><span>Monthly Summary & Details</span></div>
+      <div class="output-card">
+        <div><div class="output-label">Total Outflow</div><div class="output-tag">Fixed + living expenses</div></div>
+        <div class="output-value" id="totalOutflow">₹63,000</div>
+      </div>
+      <div class="output-card">
+        <div><div class="output-label">Balance</div><div class="output-tag" id="balanceTag">Good if ≥ ₹0</div></div>
+        <div class="output-value output-negative" id="balanceText">-₹5,500</div>
+      </div>
+
+      <div class="section-title" style="margin-top:10px;"><span>Expense Details (Full Breakdown)</span></div>
+      <div class="detail-list">
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Loan EMI</div><div class="detail-tag">Fixed</div></div><div class="detail-amount" id="emiAmt">₹0</div><div class="detail-percent" id="emiPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Rent</div><div class="detail-tag">Fixed</div></div><div class="detail-amount" id="rentAmt">₹0</div><div class="detail-percent" id="rentPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">SIP (MF)</div><div class="detail-tag">Investment</div></div><div class="detail-amount" id="sipAmt">₹0</div><div class="detail-percent" id="sipPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">SSY</div><div class="detail-tag">Investment</div></div><div class="detail-amount" id="ssyAmt">₹0</div><div class="detail-percent" id="ssyPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Tata AIA</div><div class="detail-tag">Investment</div></div><div class="detail-amount" id="tataAmt">₹0</div><div class="detail-percent" id="tataPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Other Fixed</div><div class="detail-tag">Fixed</div></div><div class="detail-amount" id="otherFixedAmt">₹0</div><div class="detail-percent" id="otherFixedPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Food & Groceries</div><div class="detail-tag">Living</div></div><div class="detail-amount" id="foodAmt">₹0</div><div class="detail-percent" id="foodPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Transport</div><div class="detail-tag">Living</div></div><div class="detail-amount" id="transportAmt">₹0</div><div class="detail-percent" id="transportPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Utilities</div><div class="detail-tag">Living</div></div><div class="detail-amount" id="utilitiesAmt">₹0</div><div class="detail-percent" id="utilitiesPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Health / Medicine</div><div class="detail-tag">Living</div></div><div class="detail-amount" id="healthAmt">₹0</div><div class="detail-percent" id="healthPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Personal / Shopping</div><div class="detail-tag">Living</div></div><div class="detail-amount" id="personalAmt">₹0</div><div class="detail-percent" id="personalPct">0%</div></div>
+        <div class="detail-row"><div class="detail-main"><div class="detail-name">Other Variable</div><div class="detail-tag">Living</div></div><div class="detail-amount" id="otherVarAmt">₹0</div><div class="detail-percent" id="otherVarPct">0%</div></div>
+      </div>
+
+      <div class="summary-line" id="summaryLine">
+        Detailed report updates automatically when you change any value.
+      </div>
+
+      <button type="button" onclick="saveData()">💾 Save this month</button>
+      <div class="footer-note">Data is saved only on your device (localStorage). Clearing browser data will reset it.</div>
+    </div>
+
+  </div>
+
+  <script>
+    /* 🔐 Simple Password Protection */
+    const APP_PASSWORD = "RamBudget123";  // <-- change this if you want your own password
+
+    function unlockApp() {
+      const input = document.getElementById("passwordInput").value;
+      const errorEl = document.getElementById("lockError");
+
+      if (input === APP_PASSWORD) {
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("appContainer").classList.remove("hidden");
+        errorEl.style.display = "none";
+      } else {
+        errorEl.style.display = "block";
+      }
+    }
+
+    /* 🧮 All original JavaScript */
+
+    const ids = [
+      "salary","sideIncome","emi","rent","sip","ssy","tata","otherFixed",
+      "food","transport","utilities","health","personal","otherVar"
+    ];
+    const DAILY_KEY = "myBudgetDaily";
+    const MAIN_KEY = "myBudgetAppData";
+
+    function num(id){ return parseFloat(document.getElementById(id).value || "0") || 0; }
+    function formatINR(n){
+      const sign = n < 0 ? "-" : "";
+      n = Math.abs(Math.round(n));
+      return sign + "₹" + n.toLocaleString("en-IN");
+    }
+    function pct(part,total){
+      if(total <= 0 || part <= 0) return "0%";
+      return (part * 100 / total).toFixed(1) + "%";
+    }
+    function saveData(){
+      const data = {}; ids.forEach(id => data[id] = num(id));
+      localStorage.setItem(MAIN_KEY, JSON.stringify(data));
+      alert("Saved!");
+    }
+    function loadData(){
+      try{
+        const saved = JSON.parse(localStorage.getItem(MAIN_KEY) || "{}");
+        ids.forEach(id => { if(saved[id] !== undefined){ document.getElementById(id).value = saved[id]; } });
+      }catch(e){}
+    }
+    function getDailyData(){ try{ return JSON.parse(localStorage.getItem(DAILY_KEY) || "[]"); }catch(e){ return []; } }
+    function setDailyData(arr){ localStorage.setItem(DAILY_KEY, JSON.stringify(arr)); }
+    function todayISO(){
+      const d = new Date(); const m = (d.getMonth()+1).toString().padStart(2,"0");
+      const day = d.getDate().toString().padStart(2,"0");
+      return d.getFullYear()+"-"+m+"-"+day;
+    }
+    function updateDailyMonthLabel(){
+      const d = new Date(); const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const label = monthNames[d.getMonth()] + " " + d.getFullYear();
+      document.getElementById("dailyMonthLabel").innerText = "(This month: " + label + ")";
+    }
+    function addDailyExpense(){
+      const dateEl = document.getElementById("dailyDate");
+      const catEl = document.getElementById("dailyCategory");
+      const amtEl = document.getElementById("dailyAmount");
+
+      const date = dateEl.value || todayISO();
+      const category = catEl.value;
+      const amount = parseFloat(amtEl.value || "0") || 0;
+
+      if(!date || amount <= 0){ alert("Please enter a valid date and amount."); return; }
+
+      const data = getDailyData(); data.push({date,category,amount});
+      setDailyData(data); amtEl.value = "0"; renderDailySummary();
+    }
+    function renderDailySummary(){
+      const data = getDailyData(); const now = new Date();
+      const curM = now.getMonth(); const curY = now.getFullYear();
+      const monthData = data.filter(e => { const d = new Date(e.date); return d.getMonth() === curM && d.getFullYear() === curY; });
+
+      let total = 0; const catTotals = { Food:0, Transport:0, Utilities:0, Health:0, Personal:0, Other:0 };
+      monthData.forEach(e => { total += e.amount; catTotals[e.category] ? catTotals[e.category] += e.amount : catTotals.Other += e.amount; });
+      document.getElementById("dailyTotal").innerText = formatINR(total);
+
+      const listEl = document.getElementById("dailyList"); listEl.innerHTML = "";
+      if(monthData.length === 0){
+        listEl.innerHTML = "<div style='font-size:11px;color:var(--muted);padding:4px;'>No daily expenses added for this month.</div>";
+      } else {
+        const last = monthData.slice(-8).reverse();
+        last.forEach(e => {
+          const row = document.createElement("div"); row.className = "daily-row";
+          row.innerHTML = "<span>"+e.date+" · "+e.category+"</span><span>"+formatINR(e.amount)+"</span>";
+          listEl.appendChild(row);
+        });
+      }
+
+      const foodBudget = num("food"), transportBudget = num("transport"), utilBudget = num("utilities"),
+            healthBudget = num("health"), personalBudget = num("personal");
+
+      let hints = [];
+      function checkOver(catName, actual, budget, ideaText){
+        if(budget <= 0 || actual <= 0) return;
+        if(actual > budget){
+          const extra = actual - budget;
+          hints.push(catName + ": You planned " + formatINR(budget) + " but spent " + formatINR(actual) + " (extra " + formatINR(extra) + "). Tip: " + ideaText);
+        }
+      }
+      checkOver("Food",catTotals.Food,foodBudget,"Limit hotel food / Swiggy, increase home cooking, buy monthly groceries once.");
+      checkOver("Transport",catTotals.Transport,transportBudget,"Plan trips, share rides, reduce unnecessary bike trips.");
+      checkOver("Utilities",catTotals.Utilities,utilBudget,"Turn off fans/lights, avoid extra recharges.");
+      checkOver("Health",catTotals.Health,healthBudget,"Avoid non-essential items in medical stores.");
+      checkOver("Personal",catTotals.Personal,personalBudget,"Reduce impulsive shopping & small online purchases.");
+
+      const hintsEl = document.getElementById("cutHints");
+      if(hints.length === 0){
+        hintsEl.innerText = total === 0 ? "Add your daily expenses and I’ll show where you are overspending."
+          : "Good! You are within budget so far.";
+      } else {
+        hintsEl.innerHTML = "<b>Where you can cut this month:</b><br/>" + hints.map(h => "• " + h).join("<br/>");
+      }
+    }
+
+    function recalc(){
+      const salary = num("salary"), sideIncome = num("sideIncome"),
+            emi = num("emi"), rent = num("rent"), sip = num("sip"),
+            ssy = num("ssy"), tata = num("tata"), otherFixed = num("otherFixed"),
+            food = num("food"), transport = num("transport"), utilities = num("utilities"),
+            health = num("health"), personal = num("personal"), otherVar = num("otherVar");
+
+      const totalIncome = salary + sideIncome;
+      const totalFixed = emi + rent + sip + ssy + tata + otherFixed;
+      const totalLiving = food + transport + utilities + health + personal + otherVar;
+      const totalOutflow = totalFixed + totalLiving;
+      const balance = totalIncome - totalOutflow;
+
+      document.getElementById("totalIncome").innerText = formatINR(totalIncome);
+      document.getElementById("fixedOutflow").innerText = formatINR(totalFixed);
+      document.getElementById("livingTotal").innerText = formatINR(totalLiving);
+      document.getElementById("totalOutflow").innerText = formatINR(totalOutflow);
+
+      const balEl = document.getElementById("balanceText"), balTag = document.getElementById("balanceTag");
+      balEl.innerText = formatINR(balance);
+      if(balance >= 0){ balEl.classList.add("output-positive"); balEl.classList.remove("output-negative"); balTag.innerText = "Nice! You have surplus this month."; }
+      else { balEl.classList.add("output-negative"); balEl.classList.remove("output-positive"); balTag.innerText = "Warning: expenses > income."; }
+
+      const incomeBase = totalIncome <= 0 ? 1 : totalIncome;
+      function setDetail(amtId,pctId,value){
+        document.getElementById(amtId).innerText = formatINR(value);
+        document.getElementById(pctId).innerText = pct(value,incomeBase);
+      }
+      setDetail("emiAmt","emiPct",emi); setDetail("rentAmt","rentPct",rent);
+      setDetail("sipAmt","sipPct",sip); setDetail("ssyAmt","ssyPct",ssy);
+      setDetail("tataAmt","tataPct",tata); setDetail("otherFixedAmt","otherFixedPct",otherFixed);
+      setDetail("foodAmt","foodPct",food); setDetail("transportAmt","transportPct",transport);
+      setDetail("utilitiesAmt","utilitiesPct",utilities); setDetail("healthAmt","healthPct",health);
+      setDetail("personalAmt","personalPct",personal); setDetail("otherVarAmt","otherVarPct",otherVar);
+
+      document.getElementById("summaryLine").innerText =
+        "Fixed: " + formatINR(totalFixed) + " | Living: " + formatINR(totalLiving) +
+        " | Investments (SIP+SSY+AIA): " + formatINR(sip+ssy+tata);
+
+      renderDailySummary();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadData(); ids.forEach(id => document.getElementById(id).addEventListener("input", recalc));
+      document.getElementById("dailyDate").value = todayISO(); updateDailyMonthLabel(); recalc(); renderDailySummary();
+    });
+
+    /* 📲 Register Service Worker for PWA */
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(err => {
+          console.log("Service worker registration failed:", err);
+        });
+      });
+    }
+  </script>
+
+</body>
+</html>
